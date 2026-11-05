@@ -13,14 +13,12 @@ import android.text.TextUtils
 import lineageos.hardware.LineageHardwareManager
 import lineageos.providers.LineageSettings
 import org.lineageos.setupwizard.DISABLE_NAV_KEYS
-import org.lineageos.setupwizard.KEY_SEND_METRICS
 import org.lineageos.setupwizard.R
 import org.lineageos.setupwizard.SetupWizardApp
 import org.lineageos.setupwizard.base.BaseSetupWizardActivity
 
 class LineageSettingsActivity : BaseSetupWizardActivity() {
 
-    private val metricsItem by lazy { toggle(R.id.metrics_item) }
     private val navKeysItem by lazy { toggle(R.id.nav_keys_item) }
 
     private var supportsKeyDisabler = false
@@ -30,13 +28,6 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
 
         val osName = getString(R.string.os_name)
         setDescriptionText(buildDescription(osName))
-
-        val metricsHelpImproveLineage = getString(R.string.services_help_improve_cm, osName)
-        metricsItem.summary =
-            getString(R.string.services_metrics_label, metricsHelpImproveLineage, osName, osName)
-        metricsItem.setOnCheckedChangeListener { isChecked ->
-            SetupWizardApp.settingsBundle.putBoolean(KEY_SEND_METRICS, isChecked)
-        }
 
         supportsKeyDisabler = isKeyDisablerSupported(this)
         navKeysItem.isVisible = supportsKeyDisabler
@@ -48,7 +39,6 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
     override fun onResume() {
         super.onResume()
         updateDisableNavkeysOption()
-        updateMetricsOption()
     }
 
     override val layoutResId = R.layout.setup_lineage_settings
@@ -69,14 +59,6 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
             "\n\n",
             getText(R.string.services_privacy_policy_uri),
         )
-
-    private fun updateMetricsOption() {
-        val myPageBundle = SetupWizardApp.settingsBundle
-        val metricsChecked =
-            !myPageBundle.containsKey(KEY_SEND_METRICS) || myPageBundle.getBoolean(KEY_SEND_METRICS)
-        metricsItem.isChecked = metricsChecked
-        myPageBundle.putBoolean(KEY_SEND_METRICS, metricsChecked)
-    }
 
     private fun updateDisableNavkeysOption() {
         if (supportsKeyDisabler) {
