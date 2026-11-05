@@ -6,6 +6,7 @@
 
 package org.lineageos.setupwizard.util
 
+import android.app.AppOpsManager
 import android.app.StatusBarManager
 import android.app.WallpaperManager
 import android.content.ComponentName
@@ -23,6 +24,7 @@ import android.content.pm.PackageManager.GET_ACTIVITIES
 import android.hardware.biometrics.BiometricManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.os.PowerExemptionManager
 import android.os.ServiceManager
 import android.os.SystemProperties
 import android.os.UserHandle
@@ -44,6 +46,7 @@ import org.lineageos.setupwizard.DISABLE_NAV_KEYS
 import org.lineageos.setupwizard.ENABLE_RECOVERY_UPDATE
 import org.lineageos.setupwizard.LOGV
 import org.lineageos.setupwizard.NAVIGATION_OPTION_KEY
+import org.lineageos.setupwizard.R
 import org.lineageos.setupwizard.SetupWizardApp
 import org.lineageos.setupwizard.UPDATE_RECOVERY_PROP
 import org.lineageos.setupwizard.base.BaseSetupWizardActivity
@@ -174,6 +177,30 @@ object SetupWizardUtils {
         }
     }
 
+    /**
+     * The app stores the build bundles, ready to use: they may install apps, and update them in
+     * the background unrestricted by battery optimisation. The user can take either back in
+     * Settings, as for any app.
+     */
+    private fun readyStores(context: Context) {
+        val appOps = context.getSystemService(AppOpsManager::class.java)
+        val power = context.getSystemService(PowerExemptionManager::class.java)
+        for (pkg in context.resources.getStringArray(R.array.preset_app_stores)) {
+            val uid = runCatching { context.packageManager.getPackageUid(pkg, 0) }.getOrNull()
+                ?: continue
+            runCatching {
+                    appOps.setMode(
+                        AppOpsManager.OPSTR_REQUEST_INSTALL_PACKAGES,
+                        uid,
+                        pkg,
+                        AppOpsManager.MODE_ALLOWED,
+                    )
+                    power.addToPermanentAllowList(pkg)
+                }
+                .onFailure { Log.w(TAG, "Could not ready the store $pkg", it) }
+        }
+    }
+
     private fun restoreWallpaperColorSource(contentResolver: ContentResolver) {
         val overlayPackages =
             Settings.Secure.getString(
@@ -219,6 +246,7 @@ object SetupWizardUtils {
             )
         }
         restoreWallpaperColorSource(contentResolver)
+        readyStores(context)
         Settings.Secure.putInt(contentResolver, Settings.Secure.USER_SETUP_COMPLETE, 1)
         if (hasLeanback(context)) {
             Settings.Secure.putInt(contentResolver, Settings.Secure.TV_USER_SETUP_COMPLETE, 1)
