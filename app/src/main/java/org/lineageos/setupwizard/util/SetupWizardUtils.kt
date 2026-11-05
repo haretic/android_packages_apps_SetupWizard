@@ -56,6 +56,7 @@ object SetupWizardUtils {
     private const val OVERLAY_CATEGORY_SYSTEM_PALETTE = "android.theme.customization.system_palette"
     private const val OVERLAY_COLOR_SOURCE = "android.theme.customization.color_source"
     private const val OVERLAY_COLOR_INDEX = "android.theme.customization.color_index"
+    private const val OVERLAY_CATEGORY_THEME_STYLE = "android.theme.customization.theme_style"
     private const val COLOR_SOURCE_PRESET = "preset"
     private const val COLOR_SOURCE_HOME = "home_wallpaper"
 
@@ -183,6 +184,10 @@ object SetupWizardUtils {
         runCatching {
                 val json = JSONObject(overlayPackages)
                 if (json.optString(OVERLAY_COLOR_SOURCE) != COLOR_SOURCE_PRESET) {
+                    return
+                }
+                // haretic's colours are its own, not the wallpaper's: its preset stays
+                if (json.optString(OVERLAY_CATEGORY_THEME_STYLE) == "HARETIC") {
                     return
                 }
                 json.remove(OVERLAY_CATEGORY_SYSTEM_PALETTE)
