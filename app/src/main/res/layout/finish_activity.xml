@@ -32,7 +32,7 @@
             android:gravity="center"
             android:padding="@dimen/content_margin_left"
             android:scaleType="fitCenter"
-            android:src="@drawable/logo" />
+            android:src="@drawable/haretic_logo" />
 
         <LinearLayout
             android:id="@+id/swipe_hint"
